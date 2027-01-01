@@ -4,11 +4,10 @@ The Rockets' game is always included. Scores and plays come from NBA.com; odds a
 import json, math, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
-from fetch import HOUSTON, game_score, slug
+from fetch import DATA, HOUSTON, game_score, slug
 
-OUT = Path(__file__).with_name("live.json")
+OUT = DATA / "live.json"
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/{0}/competitions/{0}/odds"
 PROPS = {"Total Points": "pts", "Total Rebounds": "reb", "Total Assists": "ast", "Total 3-Point Field Goals": "thr"}
@@ -178,7 +177,8 @@ def keep(out, old):
 def fetch(ids, with_odds):
     from nba_api.live.nba.endpoints import scoreboard
     board = scoreboard.ScoreBoard(timeout=15).get_dict()["scoreboard"]["games"]
-    season = json.loads(OUT.with_name("rockets.json").read_text())["games"]
+    season = DATA / "rockets.json"  # not there yet the first time the app runs
+    season = json.loads(season.read_text())["games"] if season.exists() else []
     mine = ours(board, season, str(datetime.now(HOUSTON).date()))
     by_id = {g["gameId"]: g for g in board}
     with ThreadPoolExecutor(4) as pool, ThreadPoolExecutor(6) as inner:

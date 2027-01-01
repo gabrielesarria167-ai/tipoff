@@ -22,6 +22,16 @@ open build/Debug/Tipoff.app
 
 The app reads its scripts and pictures from this folder, so build it again if you move the folder.
 
+## Make the installer
+
+```bash
+./make-installer.sh
+```
+
+This writes `build/Tipoff.dmg`, for M-series Macs. The app in it carries its own Python and pictures, and keeps its data in `~/Library/Application Support/Tipoff`. The script expects Python from python.org. The app is not registered with Apple, so a downloaded copy has to be allowed once in System Settings, under Privacy & Security.
+
+The web page that presents the app is `docs/index.html`.
+
 ## Pictures
 
 Photos and logos are not included, because they belong to their owners. The app works without them. To add your own:

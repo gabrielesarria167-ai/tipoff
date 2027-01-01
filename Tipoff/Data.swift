@@ -28,8 +28,16 @@ struct Rockets: Decodable {
 }
 
 @MainActor @Observable final class Store {
-    // shortcut: reads Python, data and pictures from the project folder, so it only runs on this Mac; bundle them before sharing the app
-    nonisolated static let project = URL(fileURLWithPath: Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String ?? ".")
+    /// The installed app carries its own Python, scripts and pictures; a build from Xcode uses those in the project folder.
+    nonisolated static let inside = Bundle.main.resourceURL.flatMap { FileManager.default.fileExists(atPath: $0.appending(path: "python").path) ? $0 : nil }
+    nonisolated static let project = inside ?? URL(fileURLWithPath: Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String ?? ".")
+    /// Where the fetched data is kept.
+    nonisolated static let saved: URL = {
+        guard inside != nil else { return project.appending(path: "data") }
+        let folder = URL.applicationSupportDirectory.appending(path: "Tipoff")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }()
     private(set) var data: Rockets?
     private(set) var loading = false
     private(set) var failed = false
@@ -64,10 +72,10 @@ struct Rockets: Decodable {
 
     private func read() {
         pictures = [:]
-        if let raw = try? Data(contentsOf: Self.project.appending(path: "data/rockets.json")), let new = try? Rockets.decode(raw) { data = new }
+        if let raw = try? Data(contentsOf: Self.saved.appending(path: "rockets.json")), let new = try? Rockets.decode(raw) { data = new }
     }
     private func readLive() {
-        guard let raw = try? Data(contentsOf: Self.project.appending(path: "data/live.json")), let new = try? Live.decode(raw) else { return }
+        guard let raw = try? Data(contentsOf: Self.saved.appending(path: "live.json")), let new = try? Live.decode(raw) else { return }
         live = new
         if !new.odds.isEmpty { odds.merge(new.odds) { _, b in b } }
     }
@@ -141,7 +149,12 @@ struct Rockets: Decodable {
     nonisolated private static func python(_ script: String, _ arguments: [String] = []) async -> Bool {
         await Task.detached {
             let p = Process()
-            p.executableURL = project.appending(path: "data/.venv/bin/python")
+            p.executableURL = project.appending(path: inside == nil ? "data/.venv/bin/python" : "python/bin/python3")
+            if let inside {
+                // -B: a file written into the app would break its signature
+                let own = ["PYTHONHOME": inside.appending(path: "python").path, "PYTHONPATH": "", "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "TIPOFF_DATA": saved.path]
+                p.environment = ProcessInfo.processInfo.environment.merging(own) { _, new in new }
+            }
             p.arguments = [project.appending(path: "data/\(script)").path] + arguments
             p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             guard (try? p.run()) != nil else { return false }

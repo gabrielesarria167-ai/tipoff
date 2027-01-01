@@ -56,9 +56,9 @@ import UserNotifications
 
     static func pictures(_ folder: URL, _ now: Date) {
         let store = Store()
-        guard let data = store.data else { print("no data"); exit(1) }
+        guard store.data != nil else { print("no data"); exit(1) }
         for stop in Stop.allCases {
-            let r = ImageRenderer(content: stop.page(data, now: now).frame(width: 1280, height: 760).environment(store)); r.scale = 2
+            let r = ImageRenderer(content: MainView(stop, frozen: now).frame(width: 1280, height: 800).environment(store)); r.scale = 2
             guard let image = r.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { print("failed", stop); exit(1) }
             try! png.write(to: folder.appending(path: "\(stop).png"))
         }

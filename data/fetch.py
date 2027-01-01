@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-HOU, HOUSTON, OUT = 1610612745, ZoneInfo("America/Chicago"), Path(__file__).with_name("rockets.json")
+HOU, HOUSTON = 1610612745, ZoneInfo("America/Chicago")
+DATA = Path(os.environ.get("TIPOFF_DATA") or Path(__file__).parent)  # an installed app cannot write beside its scripts
+OUT = DATA / "rockets.json"
 NOT_COUNTED = ("001", "003")  # game ids starting like this are preseason and All-Star games
 
 
@@ -21,6 +23,8 @@ def slug(name):
 
 def cutouts():
     """Turns each picture in assets/players into assets/cutouts/<slug>.png, trimmed to the player and without faint haze."""
+    if not (ASSETS / "players").is_dir():
+        return  # an installed app comes with its cutouts ready
     from PIL import Image
     (ASSETS / "cutouts").mkdir(exist_ok=True)
     for src in (ASSETS / "players").glob("[!.]*.*"):
@@ -87,7 +91,9 @@ def fetch():
     now = datetime.now(HOUSTON)
     y = now.year if now.month >= 8 else now.year - 1
     s = f"{y}-{(y + 1) % 100:02}"
-    frame = lambda endpoint, **kw: json.loads(endpoint(timeout=30, **kw).get_data_frames()[0].to_json(orient="records"))
+    def frame(endpoint, **kw):
+        table = endpoint(timeout=30, **kw).data_sets[0].get_dict()
+        return [dict(zip(table["headers"], row)) for row in table["data"]]
     with ThreadPoolExecutor(4) as pool:
         jobs = [pool.submit(frame, scheduleleaguev2.ScheduleLeagueV2, season=s),
                 pool.submit(frame, leaguestandingsv3.LeagueStandingsV3, season=s),

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tipoff: Rockets games on your Mac</title>
+<meta name="description" content="A Mac app for Houston Rockets fans: the next game, the live score and every player's stats.">
+<meta name="theme-color" content="#fff3da">
+<link rel="icon" href="img/icon.png">
+<style>
+:root { --cream: #fff3da; --mustard: #f7b21b; --ink: #15110f; --team: #c8102e; --side: clamp(20px, 5vw, 64px); --gap: clamp(72px, 10vw, 136px) }
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+body { font: 500 clamp(17px, 1.5vw, 20px)/1.45 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: clip }
+::selection { background: var(--team); color: var(--cream) }
+a { color: inherit; text-underline-offset: .2em }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px }
+h1, h2 { font-weight: 900; letter-spacing: -.04em; line-height: 1; text-wrap: balance }
+h1 { font-size: clamp(46px, 6vw, 80px) }
+h2 { font-size: clamp(36px, 5vw, 68px) }
+h3 { font-size: 1.1em; font-weight: 800; letter-spacing: -.015em }
+p { max-width: 34em; text-wrap: pretty }
+img { display: block; width: 100%; height: auto }
+.in { max-width: 1280px; margin: 0 auto; padding: 0 var(--side) }
+.win { border-radius: clamp(8px, 1.1vw, 14px); overflow: hidden; box-shadow: 0 36px 70px -24px rgb(21 17 15 / .5), 0 0 0 1px rgb(21 17 15 / .12) }
+.need { font-size: 15px; font-weight: 600 }
+
+.button { display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 28px; border-radius: 14px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; text-decoration: none; color: var(--cream); background: var(--ink); transition: transform 160ms ease-out }
+.button:hover { transform: scale(1.04) }
+.button:active { transform: scale(.95); transition-duration: 80ms }
+.button svg { width: 20px; flex: none }
+
+/* Opening: the app in front of the moon, on the red floor */
+.open { position: relative; isolation: isolate; overflow: clip; background: var(--cream); --floor: 168px }
+.open .in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 56px); align-items: center; min-height: min(800px, 100svh); padding-block: 104px calc(var(--floor) + 32px) }
+.brand { position: absolute; top: 28px; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 900; letter-spacing: -.03em }
+.brand img { width: 46px }
+.open p { margin: 28px 0 36px; max-width: 24em }
+.open .need { margin: 0; max-width: none; position: absolute; bottom: calc(var(--floor) - 52px); color: var(--cream) }
+.stage { position: relative; align-self: end; margin-bottom: -132px }
+.stage::before { content: ""; position: absolute; z-index: -2; width: 104%; aspect-ratio: 1; left: 2%; top: 50%; translate: 0 -56%; border-radius: 50%; background: var(--mustard); animation: rise 1.1s cubic-bezier(.16, 1, .3, 1) both }
+/* the floor again, in front of the moon, so it rises from behind it */
+.open::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: var(--floor); background: var(--team) }
+@keyframes rise { from { translate: 0 30% } }
+
+.live { background: var(--ink); color: var(--cream); padding-block: var(--gap) }
+.head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 48px; align-items: end; margin-bottom: clamp(36px, 5vw, 64px) }
+.pair { display: grid; grid-template-columns: repeat(12, 1fr) }
+.pair > * { grid-row: 1 }
+.pair > :first-child { grid-column: 1 / 9; align-self: start }
+.pair > :last-child { grid-column: 6 / 13; margin-top: 22%; z-index: 1 }
+
+.players { background: var(--cream); padding-block: var(--gap) }
+.trio { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px clamp(24px, 3vw, 40px) }
+.trio figure:first-child { grid-row: 1 / 3 }
+figcaption { margin-top: 18px }
+figcaption p { font-size: .9em; max-width: 30em }
+
+.season { background: var(--mustard); padding-block: var(--gap) }
+.season .pair > :first-child { grid-column: 1 / 8 }
+.season .pair > :last-child { grid-column: 6 / 13; margin-top: 18% }
+
+.install { background: var(--team); color: var(--cream); padding-block: var(--gap) }
+.install .in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(32px, 6vw, 96px) }
+.install p { margin: 22px 0 32px }
+.install .need { margin: 18px 0 0 }
+.install .button { background: var(--mustard); color: var(--ink) }
+ol { list-style: none; padding: 0; counter-reset: step }
+li { counter-increment: step; display: grid; grid-template-columns: 56px 1fr; padding-block: 22px; border-top: 2px solid rgb(255 243 218 / .35) }
+li:last-child { border-bottom: 2px solid rgb(255 243 218 / .35) }
+li::before { content: counter(step); font-size: 40px; font-weight: 900; line-height: .9; letter-spacing: -.04em; color: var(--mustard) }
+.install li p { margin: 4px 0 0 }
+
+footer { background: var(--ink); color: var(--cream); padding-block: 48px; font-size: 15px }
+footer p + p { margin-top: 10px }
+
+@media (max-width: 860px) {
+  .open { --floor: 26vw }
+  .open .in, .head, .trio, .install .in { grid-template-columns: minmax(0, 1fr) }
+  .open .in { padding-block: 108px 40px; row-gap: 56px; min-height: 0 }
+  .stage { margin-bottom: 0 }
+  .stage::before { width: 84%; left: 8%; translate: 0 -50% }
+  .open .need { position: static; color: inherit; margin-top: 16px }
+  .trio figure:first-child { grid-row: auto }
+  .pair { display: grid; gap: 24px }
+  .pair > *, .pair > :first-child, .pair > :last-child, .season .pair > :first-child, .season .pair > :last-child { grid-column: 1 / -1; grid-row: auto; margin-top: 0 }
+  li { grid-template-columns: 44px 1fr }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  .stage::before { animation: none }
+  .button, .button:hover, .button:active { transform: none }
+}
+</style>
+</head>
+<body>
+<main>
+<section class="open">
+  <div class="in">
+    <div class="brand"><img src="img/icon.png" width="256" height="256" alt="">Tipoff</div>
+    <div>
+      <h1>Know when the Rockets play</h1>
+      <p>The next game, the live score and every player’s stats, in one app on your Mac. The countdown stays in your menu bar.</p>
+      <a class="button" href="https://github.com/gabrielesarria167-ai/tipoff/releases/latest/download/Tipoff.dmg"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 17h12"/></svg>Download for Mac</a>
+      <p class="need">For M-series Macs with macOS 15 or later</p>
+    </div>
+    <div class="stage"><div class="win"><img src="img/game.webp" width="1920" height="1200" alt="Today’s game in Tipoff: Rockets against Mavericks, tip-off at 02:30, with a countdown, both teams’ records and Kevin Durant in the middle"></div></div>
+  </div>
+</section>
+
+<section class="live">
+  <div class="in">
+    <div class="head"><h2>The whole game, as it happens</h2><p>Every player’s numbers, the latest plays and who is shining, for every NBA game being played. The menu bar shows the Rockets’ score.</p></div>
+    <div class="pair">
+      <div class="win"><img src="img/score.webp" width="1920" height="1200" loading="lazy" alt="Live score and stats: every player of both teams, with minutes, points, rebounds, assists and shots"></div>
+      <div class="win"><img src="img/plays.webp" width="1920" height="1200" loading="lazy" alt="Shining player and plays: Alperen Sengun with 17 points, 10 rebounds and 9 assists, next to the latest plays"></div>
+    </div>
+  </div>
+</section>
+
+<section class="players">
+  <div class="in">
+    <div class="head"><h2>Who to watch, and who they face</h2><p>Picked from the numbers, and updated while the app runs.</p></div>
+    <div class="trio">
+      <figure><div class="win"><img src="img/matchup.webp" width="1920" height="1200" loading="lazy" alt="Matchup: Sengun against Flagg, compared on points, rebounds, assists, steals and three-point percentage"></div><figcaption><h3>Matchup</h3><p>Each team’s top scorer, side by side.</p></figcaption></figure>
+      <figure><div class="win"><img src="img/week.webp" width="1920" height="1200" loading="lazy" alt="Player of the week: Alperen Sengun, 27 points, 12 rebounds and 6.3 assists"></div><figcaption><h3>Player of the week</h3><p>The best Rocket of the last seven days.</p></figcaption></figure>
+      <figure><div class="win"><img src="img/watch.webp" width="1920" height="1200" loading="lazy" alt="Player to watch: Amen Thompson, 13 points, 7.4 rebounds and 3.8 assists"></div><figcaption><h3>Player to watch</h3><p>Someone else in form, over the last five games.</p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="season">
+  <div class="in">
+    <div class="head"><h2>The whole season, in your own time</h2><p>Home games are yellow and away games are cream, with the start time where you are. The standings show the full West.</p></div>
+    <div class="pair">
+      <div class="win"><img src="img/schedule.webp" width="1920" height="1200" loading="lazy" alt="Schedule: a calendar of January with each opponent’s logo and the start time"></div>
+      <div class="win"><img src="img/standings.webp" width="1920" height="1200" loading="lazy" alt="Standings: the Western Conference, with Houston third"></div>
+    </div>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="in">
+    <div>
+      <h2>Install Tipoff</h2>
+      <p>Tipoff isn’t registered with Apple, so your Mac asks you to allow it. You only do this once.</p>
+      <a class="button" href="https://github.com/gabrielesarria167-ai/tipoff/releases/latest/download/Tipoff.dmg"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 17h12"/></svg>Download for Mac</a>
+      <p class="need">For M-series Macs with macOS 15 or later</p>
+    </div>
+    <ol>
+      <li><div><h3>Drag it into Applications</h3><p>Open the file you downloaded and drag Tipoff onto the Applications folder.</p></div></li>
+      <li><div><h3>Open it once</h3><p>Your Mac says it can’t check the app. Press Done.</p></div></li>
+      <li><div><h3>Allow it</h3><p>In System Settings, open Privacy &amp; Security, scroll down and press Open Anyway.</p></div></li>
+    </ol>
+  </div>
+</section>
+</main>
+<footer><div class="in">
+  <p>Tipoff is a fan project. It is not connected to the NBA, the Houston Rockets or any player.</p>
+  <p>Scores and stats come from NBA.com. The live screens on this page show a sample game.</p>
+</div></footer>
+</body>
+</html>

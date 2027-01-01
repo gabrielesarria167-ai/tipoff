@@ -63,15 +63,21 @@ enum Stop: String, CaseIterable, Identifiable {
 struct MainView: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var stop: Stop? = .game
+    @State private var stop: Stop?
     @State private var refreshes = 0
     @Namespace private var line
     @State private var seen: Set<Stop> = [] // an entrance plays once, then the facts are just there
 
+    private let frozen: Date?
+    /// `frozen` shows one screen as it is at that time, without scrolling, for pictures.
+    init(_ stop: Stop = .game, frozen: Date? = nil) { _stop = State(initialValue: stop); self.frozen = frozen }
+
     var body: some View {
         VStack(spacing: 0) {
             bar
-            if let data = store.data {
+            if let data = store.data, let frozen, let stop {
+                stop.page(data, now: frozen)
+            } else if let data = store.data {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(stops) { s in
