@@ -1,0 +1,19 @@
+build/
+data/.venv/
+data/rockets.json
+data/live.json
+data/*.tmp
+__pycache__/
+.DS_Store
+xcuserdata/
+
+# Photos and team logos belong to their owners: add your own, see README.md
+assets/players/
+assets/cutouts/
+assets/logos/
+
+# Sketches and screenshots from the design rounds, 250 MB
+design-review/
+
+# Working notes, with quotes from our conversation
+BRIEF.md

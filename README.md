@@ -1,0 +1,42 @@
+# Tipoff
+
+A Mac app for Houston Rockets fans: today's game with a countdown, live scores, stats and plays, the matchup, player of the week, player to watch, the schedule and the standings. The countdown and the live score also sit in the menu bar.
+
+Needs an M-series Mac with macOS 15 or later.
+
+## Build it
+
+You need Xcode and Python 3.13.
+
+```bash
+python3 -m venv data/.venv && data/.venv/bin/pip install -r data/requirements.txt
+```
+
+```bash
+xcodebuild -project Tipoff.xcodeproj -target Tipoff -configuration Debug -arch arm64 SYMROOT="$PWD/build" build
+```
+
+```bash
+open build/Debug/Tipoff.app
+```
+
+The app reads its scripts and pictures from this folder, so build it again if you move the folder.
+
+## Pictures
+
+Photos and logos are not included, because they belong to their owners. The app works without them. To add your own:
+
+- `assets/players/<Player Name>.png` (or `.webp`): a full-body photo with a transparent background
+- `assets/logos/<TEAM>.png` (or `.svg`): a team logo, named by its three letters, such as `HOU`
+
+## Checks
+
+```bash
+data/.venv/bin/python data/fetch.py --check && data/.venv/bin/python data/live.py --check && build/Debug/Tipoff.app/Contents/MacOS/Tipoff --check
+```
+
+## Where the data comes from
+
+Schedule, standings, scores, stats and plays: NBA.com, through [nba_api](https://github.com/swar/nba_api). Odds: DraftKings, from ESPN's public feed, for information only. Both feeds are free but unofficial, so they can change or stop.
+
+Tipoff is a fan project. It is not connected to the NBA, the Houston Rockets, ESPN or DraftKings.

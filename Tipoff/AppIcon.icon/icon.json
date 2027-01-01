@@ -1,0 +1,97 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.88,0.08,0.20,1",
+      "srgb:0.58,0.02,0.10,1"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 0.75
+      }
+    }
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "floor.svg",
+          "name": "floor",
+          "glass": true
+        }
+      ],
+      "blur-material": 0.35,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.75
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "panels.svg",
+          "name": "panels",
+          "glass": true,
+          "fill": {
+            "linear-gradient": [
+              "srgb:1,0.80,0.28,1",
+              "srgb:0.95,0.58,0.06,1"
+            ],
+            "orientation": {
+              "start": {
+                "x": 0.5,
+                "y": 0.15
+              },
+              "stop": {
+                "x": 0.5,
+                "y": 0.8
+              }
+            }
+          }
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "core.svg",
+          "name": "core",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
