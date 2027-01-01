@@ -121,7 +121,7 @@ struct Logo: View {
         if let image = store.logo(tri) {
             Image(nsImage: image).renderingMode(plain ? .template : .original).resizable().interpolation(.high).scaledToFit().frame(width: size, height: size, alignment: Alignment(horizontal: edge, vertical: .center)).foregroundStyle(color).accessibilityLabel(tri)
         } else {
-            Text(tri).type(size * 0.85, .black).foregroundStyle(color).fixedSize()
+            Text(tri).type(size * 0.45, .black).foregroundStyle(color).fixedSize().frame(width: size, height: size, alignment: Alignment(horizontal: edge, vertical: .center))
         }
     }
 }
