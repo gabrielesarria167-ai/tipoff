@@ -4,6 +4,8 @@ A Mac app for Houston Rockets fans: today's game with a countdown, live scores, 
 
 Needs an M-series Mac with macOS 15 or later.
 
+[See it and download it](https://gabrielesarria167-ai.github.io/tipoff/)
+
 ## Build it
 
 You need Xcode and Python 3.13.
