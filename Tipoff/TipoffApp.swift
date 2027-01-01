@@ -3,6 +3,7 @@ import SwiftUI
 @main struct TipoffApp: App {
     @NSApplicationDelegateAdaptor private var delegate: Delegate
     @State private var store: Store
+    @State private var updater: Updater
 
     init() {
         #if DEBUG
@@ -10,13 +11,16 @@ import SwiftUI
         #endif
         let store = Store(); store.start()
         _store = State(initialValue: store)
+        let updater = Updater(); updater.start()
+        _updater = State(initialValue: updater)
     }
     var body: some Scene {
         Window("Tipoff", id: "main") {
-            MainView().environment(store).preferredColorScheme(.light).frame(minWidth: 960, minHeight: 600)
+            MainView().environment(store).environment(updater).preferredColorScheme(.light).frame(minWidth: 960, minHeight: 600)
         }
         .windowStyle(.hiddenTitleBar).defaultSize(width: 1280, height: 800)
         .commands {
+            CommandGroup(after: .appInfo) { Button("Check for Updates…") { Task { await updater.ask() } }.disabled(!Updater.works || updater.busy) }
             CommandGroup(after: .newItem) { Button("Refresh") { store.refreshAll() }.keyboardShortcut("r") }
         }
         MenuBarExtra { MenuCard().environment(store) } label: { Text(store.menu).monospacedDigit() }.menuBarExtraStyle(.window)
@@ -62,6 +66,7 @@ enum Stop: String, CaseIterable, Identifiable {
 
 struct MainView: View {
     @Environment(Store.self) private var store
+    @Environment(Updater.self) private var updater
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var stop: Stop?
     @State private var refreshes = 0
@@ -131,7 +136,18 @@ struct MainView: View {
                 .buttonStyle(Lively(tint: text)).keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))).accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer()
-            if store.data != nil { Text(source).type(12, source.hasPrefix("Update failed") ? .heavy : .semibold) }
+            if let new = updater.new {
+                Button { Task { await updater.update() } } label: {
+                    Text(updater.busy ? "Updating…" : "Update to \(new.version)").type(12, .heavy).fixedSize().padding(.horizontal, 10).frame(height: 26)
+                        .foregroundStyle(here.wall).background(text).contentShape(.rect)
+                }
+                .buttonStyle(Lively()).disabled(updater.busy).padding(.trailing, 8)
+            }
+            if store.data != nil {
+                let text = Text(source).type(12, source.hasPrefix("Update failed") ? .heavy : .semibold)
+                // in a small window the page names stay whole, and this is cut short or left out
+                ViewThatFits(in: .horizontal) { text; text.frame(minWidth: 80, idealWidth: 80, maxWidth: .infinity, alignment: .trailing); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
+            }
             Button { store.refreshAll(); if !still { refreshes += 1 } } label: { Image(systemName: "arrow.clockwise").symbolEffect(.rotate, value: refreshes).frame(width: 28, height: 28).contentShape(.rect) }
                 .buttonStyle(Lively(tint: text, grow: 1.1)).disabled(store.loading).accessibilityLabel("Refresh")
         }

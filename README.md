@@ -32,6 +32,8 @@ The app reads its scripts and pictures from this folder, so build it again if yo
 
 This writes `build/Tipoff.dmg`, for M-series Macs. The app in it carries its own Python and pictures, and keeps its data in `~/Library/Application Support/Tipoff`. The script expects Python from python.org. The app is not registered with Apple, so a downloaded copy has to be allowed once in System Settings, under Privacy & Security.
 
+To release a new version, raise both `MARKETING_VERSION` lines in `Tipoff.xcodeproj/project.pbxproj`, run the script, and add `build/Tipoff.dmg` to a GitHub release tagged with the same number, such as `v0.3`. Installed copies look for it every hour and show an "Update to 0.3" button, which replaces the app and opens it again.
+
 The web page that presents the app is `docs/index.html`.
 
 ## Pictures

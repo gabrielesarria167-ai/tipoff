@@ -38,6 +38,8 @@ import UserNotifications
         let january = When.grid(noon, monday)
         precondition(january.prefix { $0 == nil }.count == 4 && january.count == 35)
         precondition(last("Jabari Smith Jr.") == "Smith Jr.")
+        let release = { Updater.Release(tag_name: $0, assets: []) }
+        precondition(release("v0.10").newer(than: "0.9") && release("v1.0").newer(than: "0.10") && !release("v0.2").newer(than: "0.2") && !release("v0.1").newer(than: "0.2"))
 
         func live(_ status: Int, _ period: Int, _ clock: Int, _ a: Int = 78, _ b: Int = 71) -> Live.Game {
             .init(id: "1", utc: late.utc, status: status, postponed: false, period: period, clock: clock, a: .init(tri: "HOU", city: "Houston", name: "Rockets", score: a), b: .init(tri: "DAL", city: "Dallas", name: "Mavericks", score: b))
@@ -58,9 +60,13 @@ import UserNotifications
         let store = Store()
         guard store.data != nil else { print("no data"); exit(1) }
         for stop in Stop.allCases {
-            let r = ImageRenderer(content: MainView(stop, frozen: now).frame(width: 1280, height: 800).environment(store)); r.scale = 2
+            let r = ImageRenderer(content: MainView(stop, frozen: now).frame(width: 1280, height: 800).environment(store).environment(Updater())); r.scale = 2
             guard let image = r.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { print("failed", stop); exit(1) }
             try! png.write(to: folder.appending(path: "\(stop).png"))
+        }
+        for (stop, width) in [(Stop.game, 1280.0), (.odds, 960)] { // with a new version waiting, also in the smallest window
+            let r = ImageRenderer(content: MainView(stop, frozen: now).frame(width: width, height: width * 0.625).environment(store).environment(Updater(.init(tag_name: "v0.3", assets: [])))); r.scale = 2
+            try! NSBitmapImageRep(cgImage: r.cgImage!).representation(using: .png, properties: [:])!.write(to: folder.appending(path: "update-\(stop).png"))
         }
         let card = ImageRenderer(content: MenuCard().environment(store)); card.scale = 2
         try! NSBitmapImageRep(cgImage: card.cgImage!).representation(using: .png, properties: [:])!.write(to: folder.appending(path: "card.png"))

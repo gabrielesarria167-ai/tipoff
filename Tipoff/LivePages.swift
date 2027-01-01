@@ -166,7 +166,8 @@ struct PlaysPage: View {
     }
     private func stat(_ n: Int, _ label: String, _ u: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text("\(n)").type(86 * u, .black).frame(width: 124 * u, alignment: .leading)
+            // two digits wide, so a single digit sits under the right-hand one
+            Text("00").type(86 * u, .black).hidden().overlay(alignment: .trailing) { Text("\(n)").type(86 * u, .black).fixedSize() }.frame(width: 124 * u, alignment: .leading)
             Text(label).type(22 * u, .semibold)
         }
         .frame(height: 94 * u).accessibilityElement(children: .combine)
