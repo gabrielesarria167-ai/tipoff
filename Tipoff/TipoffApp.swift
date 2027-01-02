@@ -118,8 +118,7 @@ struct MainView: View {
     private var stops: [Stop] { store.chosen == nil || !liveOpen ? Stop.named : Stop.allCases }
     private func go(_ s: Stop) {
         if s.live { liveOpen = true } else if still { liveOpen = false } // without the animation no scrolling ends
-        if s == .roster { store.reading = nil }
-        withAnimation(still ? nil : .smooth) { stop = s }
+        withAnimation(still ? nil : .smooth) { stop = s; if s == .roster { store.reading = nil } }
     }
 
     /// Where the facts on this screen come from, and from when.
@@ -153,10 +152,12 @@ struct MainView: View {
             Spacer()
             if let new = updater.new {
                 Button { Task { await updater.update() } } label: {
-                    Text(updater.busy ? "Updating…" : "Update to \(new.version)").type(12, .heavy).fixedSize().padding(.horizontal, 10).frame(height: 26)
-                        .foregroundStyle(wall).background(text).contentShape(.rect)
+                    Text(updater.busy ? "Updating…" : "Update to \(new.version)").type(12, .heavy).fixedSize().padding(.horizontal, 12).frame(height: 26)
+                        .foregroundStyle(Color.cream).background(Capsule().fill(Color.team))
+                        .overlay { if wall == .team { Capsule().strokeBorder(Color.cream, lineWidth: 1.5) } } // red on a red page
+                        .contentShape(.capsule)
                 }
-                .buttonStyle(Lively()).disabled(updater.busy).padding(.trailing, 8)
+                .buttonStyle(Lively()).allowsHitTesting(!updater.busy).padding(.trailing, 8) // not disabled: that would fade it while it says "Updating…"
             }
             if store.data != nil {
                 let text = Text(source).type(12, source.hasPrefix("Update failed") ? .heavy : .semibold)
@@ -167,6 +168,6 @@ struct MainView: View {
                 .buttonStyle(Lively(tint: text, grow: 1.1)).disabled(store.loading).accessibilityLabel("Refresh")
         }
         .lineLimit(1).padding(.leading, 84).padding(.trailing, 14).frame(height: 40)
-        .foregroundStyle(text).background(wall).animation(still ? nil : .easeInOut(duration: 0.25), value: stop)
+        .foregroundStyle(text).background(wall).animation(still ? nil : .easeInOut(duration: 0.25), value: stop).animation(still ? nil : .easeOut(duration: 0.15), value: page)
     }
 }

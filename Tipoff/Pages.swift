@@ -21,8 +21,9 @@ let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1
 struct Count: View, Animatable {
     var value: Double
     let size: CGFloat, weight: Font.Weight
+    var text: (Double) -> String = { $0.formatted(number) }
     nonisolated var animatableData: Double { get { value } set { value = newValue } }
-    var body: some View { Text(value, format: number).type(size, weight) }
+    var body: some View { Text(text(value)).type(size, weight) }
 }
 
 /// One screen, drawn on a 1280 by 800 sheet and scaled to the window. `u` is the size of one sheet unit.
@@ -31,6 +32,7 @@ struct Page<Content: View>: View {
     var floor: Color?
     var moon: CGFloat? // centre, from the left
     var ring: Double?
+    var bright = false // cream grows out from behind the moon until it covers the wall
     @ViewBuilder var content: (CGFloat) -> Content
     @Environment(\.shown) private var shown
 
@@ -40,6 +42,8 @@ struct Page<Content: View>: View {
             let dx = (g.size.width - 1280 * u) / 2, dy = (g.size.height - 800 * u) / 2
             ZStack(alignment: .topLeading) {
                 wall
+                let cover = bright ? 2 * hypot(g.size.width, g.size.height) : 0
+                if let moon { Circle().fill(Color.cream).frame(width: cover, height: cover).position(x: dx + moon * u, y: dy + 372 * u).accessibilityHidden(true) }
                 if let moon { sky(u).position(x: dx + moon * u, y: dy + 372 * u).accessibilityHidden(true) }
                 if let floor { floor.offset(y: dy + 640 * u) }
                 ZStack(alignment: .topLeading) { content(u) }
@@ -104,6 +108,8 @@ struct Cutout: View {
                                 .blur(radius: height * 0.007).opacity(0.7).offset(y: height * 0.011)
                         }
                         .accessibilityHidden(true)
+                        // where a close-up becomes the whole player, the floor is reached last
+                        .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.35)), removal: .opacity.animation(.easeOut(duration: 0.1))))
                     }
                 }
         }
@@ -332,8 +338,8 @@ struct StandingsPage: View {
                     row(cells, t.tri, u).frame(height: 39 * u)
                         .overlay {
                             if mine {
-                                row(cells, t.tri, u, plain: true).frame(height: 39 * u).foregroundStyle(Color.cream).background(Color.team)
-                                    .mask(alignment: .leading) { Rectangle().scaleEffect(x: shown ? 1 : 0, anchor: .leading) }.animation(.easeInOut(duration: 0.6).delay(0.15), value: shown)
+                                row(cells, t.tri, u, plain: true).frame(height: 39 * u).foregroundStyle(Color.cream).pill(.team)
+                                    .mask(alignment: .leading) { Rectangle().padding(.horizontal, -12).scaleEffect(x: shown ? 1 : 0, anchor: .leading) }.animation(.easeInOut(duration: 0.6).delay(0.15), value: shown)
                             }
                         }
                         .rowHover(.ink)

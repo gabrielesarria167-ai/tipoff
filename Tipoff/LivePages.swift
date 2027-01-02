@@ -23,7 +23,7 @@ private struct LiveTop: View {
                 ForEach([Stop.score, .plays, .odds]) { s in
                     Button { go(s) } label: {
                         Text(s.section).type(16 * u, .heavy).padding(.horizontal, 18 * u).frame(height: 34 * u)
-                            .foregroundStyle(s == here ? wall : text).background(s == here ? text : .clear).contentShape(.rect)
+                            .foregroundStyle(s == here ? wall : text).background(Capsule().fill(s == here ? text : .clear)).contentShape(.rect)
                     }
                     .buttonStyle(Lively(tint: text)).accessibilityAddTraits(s == here ? .isSelected : [])
                 }
@@ -39,7 +39,7 @@ private struct LiveTop: View {
                 Text(g.short(now)).type(12 * u, .semibold).padding(.leading, 32 * u)
             }
             .lineLimit(1).padding(.horizontal, 12 * u).frame(width: (store.games.count > 6 ? 176 : 193) * u, height: 76 * u) // the seventh peeks in, to show that the row scrolls
-            .foregroundStyle(dark ? Color.cream : .ink).background(dark ? Color.ink : chosen ? .mustard : .oat).contentShape(.rect)
+            .foregroundStyle(dark ? Color.cream : .ink).background(RoundedRectangle(cornerRadius: 12 * u).fill(dark ? Color.ink : chosen ? .mustard : .oat)).contentShape(.rect)
         }
         .buttonStyle(Lively(grow: 1.03)).allowsHitTesting(g.status > 1).accessibilityElement(children: .ignore)
         .accessibilityLabel("\(g.a.name) \(g.a.score), \(g.b.name) \(g.b.score), \(g.moment(now))").accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
@@ -112,7 +112,7 @@ struct ScorePage: View {
                         Color.sand.frame(height: 1)
                         row(["\(p.first.prefix(1)). \(p.last)", "\(p.min)", "\(p.pts)", "\(p.reb)", "\(p.ast)", "\(p.stl)", "\(p.blk)", p.fg, "\(p.thr)–\(p.tpa)"], u, on: p.on).frame(maxHeight: .infinity)
                     }
-                    .frame(height: height).background(p.id == best ? Color.mustard : .clear).rowHover(.ink)
+                    .frame(height: height).pill(p.id == best ? Color.mustard : .clear).rowHover(.ink)
                     .font(.system(size: 17 * u, weight: p.id == best ? .heavy : .semibold).monospacedDigit())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(p.first) \(p.last)\(p.on ? ", on court" : ""), \(p.pts) points, \(p.reb) rebounds, \(p.ast) assists, \(p.stl) steals, \(p.blk) blocks, \(p.min) minutes")
@@ -244,7 +244,7 @@ struct OddsPage: View {
             HStack(spacing: 0) {
                 ForEach(Self.stats, id: \.0) { id, name in
                     Button { withAnimation(still ? nil : .smooth(duration: 0.35)) { stat = id } } label: {
-                        Text(name).type(16 * u, .heavy).padding(.horizontal, 18 * u).frame(height: 34 * u).foregroundStyle(id == stat ? Color.ink : .cream).background { if id == stat { Color.mustard.matchedGeometryEffect(id: "tab", in: tab) } }.contentShape(.rect)
+                        Text(name).type(16 * u, .heavy).padding(.horizontal, 18 * u).frame(height: 34 * u).foregroundStyle(id == stat ? Color.ink : .cream).background { if id == stat { Capsule().fill(Color.mustard).matchedGeometryEffect(id: "tab", in: tab) } }.contentShape(.rect)
                     }
                     .buttonStyle(Lively(tint: .cream)).accessibilityAddTraits(id == stat ? .isSelected : [])
                 }

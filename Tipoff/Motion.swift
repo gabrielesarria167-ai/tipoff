@@ -12,7 +12,7 @@ struct Lively: ButtonStyle {
         @Environment(\.accessibilityReduceMotion) private var still
         var body: some View {
             label
-                .background(tint.opacity(over && enabled ? 0.14 : 0))
+                .background(Capsule().fill(tint.opacity(over && enabled ? 0.14 : 0)))
                 .scaleEffect(still || !enabled ? 1 : pressed ? 0.94 : over ? grow : 1)
                 .opacity(enabled ? 1 : 0.35)
                 .animation(.easeOut(duration: 0.16), value: over).animation(.easeOut(duration: 0.1), value: pressed)
@@ -26,7 +26,11 @@ private struct RowHover: ViewModifier {
     let tint: Color
     @State private var over = false
     func body(content: Content) -> some View {
-        content.background(tint.opacity(over ? 0.1 : 0)).contentShape(.rect).onHover { over = $0 }.animation(.easeOut(duration: 0.12), value: over)
+        content.pill(tint.opacity(over ? 0.1 : 0)).contentShape(.rect).onHover { over = $0 }.animation(.easeOut(duration: 0.12), value: over)
     }
 }
-extension View { func rowHover(_ tint: Color) -> some View { modifier(RowHover(tint: tint)) } }
+extension View {
+    func rowHover(_ tint: Color) -> some View { modifier(RowHover(tint: tint)) }
+    /// A rounded band behind a table row, a little wider than its text.
+    func pill(_ color: Color) -> some View { background(Capsule().fill(color).padding(.horizontal, -12)) }
+}
