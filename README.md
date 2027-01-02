@@ -1,6 +1,6 @@
 # Tipoff
 
-A Mac app for Houston Rockets fans: today's game with a countdown, live scores, stats and plays, the matchup, player of the week, player to watch, the schedule and the standings. The countdown and the live score also sit in the menu bar.
+A Mac app for Houston Rockets fans: today's game with a countdown, live scores, stats and plays, the matchup, player of the week, player to watch, the roster with every player's stats, the schedule and the standings. The countdown and the live score also sit in the menu bar.
 
 Needs an M-series Mac with macOS 15 or later.
 
@@ -41,6 +41,7 @@ The web page that presents the app is `docs/index.html`.
 Photos and logos are not included, because they belong to their owners. The app works without them. To add your own:
 
 - `assets/players/<Player Name>.png` (or `.webp`): a full-body photo with a transparent background
+- `assets/heads/<player-name>.png`: a 1040 by 760 headshot with a transparent background, in small letters with dashes, such as `kevin-durant`
 - `assets/logos/<TEAM>.png` (or `.svg`): a team logo, named by its three letters, such as `HOU`
 
 ## Checks

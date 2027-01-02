@@ -153,7 +153,7 @@ struct TonightPage: View {
             } else {
                 Text("No games scheduled").type(60 * u, .black).offset(x: 54 * u, y: 60 * u)
             }
-            Cutout(slug: data.hero, name: "Kevin Durant", height: 690 * u).frame(width: 1280 * u).offset(y: 80 * u)
+            Cutout(slug: store.starter.slug, name: store.starter.name, height: 690 * u).frame(width: 1280 * u).offset(y: 80 * u)
         }
     }
     private func score(_ s: Live.Side, _ color: Color, _ edge: HorizontalAlignment, _ u: CGFloat) -> some View {

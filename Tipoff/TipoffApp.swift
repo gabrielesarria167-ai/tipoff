@@ -16,7 +16,7 @@ import SwiftUI
     }
     var body: some Scene {
         Window("Tipoff", id: "main") {
-            MainView().environment(store).environment(updater).preferredColorScheme(.light).frame(minWidth: 960, minHeight: 600)
+            MainView().environment(store).environment(updater).preferredColorScheme(.light).frame(minWidth: 1000, minHeight: 625)
         }
         .windowStyle(.hiddenTitleBar).defaultSize(width: 1280, height: 800)
         .commands {
@@ -28,11 +28,11 @@ import SwiftUI
 }
 
 enum Stop: String, CaseIterable, Identifiable {
-    case game = "Today's game", score = "Live", plays, odds, matchup = "Matchup", week = "Player of the week", watch = "Player to watch", schedule = "Schedule", standings = "Standings"
+    case game = "Today's game", score = "Live", plays, odds, matchup = "Matchup", week = "Player of the week", watch = "Player to watch", roster = "Roster", schedule = "Schedule", standings = "Standings"
     var id: Self { self }
     /// The menu bar takes the colours of the screen below it.
-    var wall: Color { switch self { case .matchup, .schedule, .odds: .ink; case .week: .team; case .watch, .plays: .mustard; case .game, .score, .standings: .cream } }
-    var text: Color { switch self { case .matchup, .schedule, .week, .odds: .cream; case .watch, .game, .score, .plays, .standings: .ink } }
+    var wall: Color { switch self { case .matchup, .schedule, .odds: .ink; case .week, .roster: .team; case .watch, .plays: .mustard; case .game, .score, .standings: .cream } }
+    var text: Color { switch self { case .matchup, .schedule, .week, .odds, .roster: .cream; case .watch, .game, .score, .plays, .standings: .ink } }
     /// Live is one name in the bar and three screens.
     var live: Bool { [.score, .plays, .odds].contains(self) }
     static let named = allCases.filter { $0 != .plays && $0 != .odds }
@@ -47,6 +47,7 @@ enum Stop: String, CaseIterable, Identifiable {
         case .matchup: MatchupPage(data: data)
         case .week: PlayerPage(wall: .team, text: .cream, floor: .ink, line: data.week, title: rawValue, note: "\(Stop.range(data.week)), \(Stop.over(data.week))")
         case .watch: PlayerPage(wall: .mustard, text: .ink, floor: .team, onRight: true, line: data.watch, title: rawValue, note: "Averages over his last \(data.watch?.games ?? 0) games. \(Stop.season(data.watch?.season))")
+        case .roster: RosterPage(data: data)
         case .schedule: SchedulePage(data: data, now: now)
         case .standings: StandingsPage(data: data)
         }
@@ -70,6 +71,7 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var stop: Stop?
     @State private var refreshes = 0
+    @State private var liveOpen = false // scrolling shows only the results; the Live button or a tab opens the other two
     @Namespace private var line
     @State private var seen: Set<Stop> = [] // an entrance plays once, then the facts are just there
 
@@ -83,30 +85,42 @@ struct MainView: View {
             if let data = store.data, let frozen, let stop {
                 stop.page(data, now: frozen)
             } else if let data = store.data {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(stops) { s in
-                            TimelineView(.periodic(from: .now, by: 30)) { s.page(data, now: $0.date) }.containerRelativeFrame([.horizontal, .vertical])
-                                .environment(\.shown, still || seen.contains(s))
+                ScrollViewReader { pages in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(stops) { s in
+                                TimelineView(.periodic(from: .now, by: 30)) { s.page(data, now: $0.date) }.containerRelativeFrame([.horizontal, .vertical])
+                                    .environment(\.shown, still || seen.contains(s))
+                            }
                         }
+                        .scrollTargetLayout()
                     }
-                    .scrollTargetLayout()
+                    .scrollTargetBehavior(.paging).scrollPosition(id: $stop).scrollIndicators(.never)
+                    .environment(\.go, go)
+                    .onScrollPhaseChange { _, phase in if phase == .idle, stop?.live != true { liveOpen = false } }
+                    .onChange(of: stop?.live ?? false, initial: true) { _, on in store.watching = on }
+                    .onDisappear { store.watching = false }
+                    .onChange(of: stops) {
+                        if let s = stop, !stops.contains(s) { stop = .score }
+                        if let stop { pages.scrollTo(stop, anchor: .top) } // pages above this one came or went
+                    }
+                    .task(id: stop) { if (try? await Task.sleep(for: .seconds(0.15))) != nil, let stop { seen.insert(stop) } }
                 }
-                .scrollTargetBehavior(.paging).scrollPosition(id: $stop).scrollIndicators(.never)
-                .environment(\.go) { s in withAnimation(still ? nil : .smooth) { stop = s } }
-                .onChange(of: stop?.live ?? false, initial: true) { _, on in store.watching = on }
-                .onDisappear { store.watching = false }
-                .onChange(of: stops) { if let s = stop, !stops.contains(s) { stop = .score } }
-                .task(id: stop) { if (try? await Task.sleep(for: .seconds(0.15))) != nil, let stop { seen.insert(stop) } }
             } else {
                 Text(store.loading ? "Loading the season…" : "Could not reach NBA.com. Check your connection, then press Command-R.")
                     .type(20, .bold).foregroundStyle(Color.ink).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color.cream).ignoresSafeArea()
+        .onAppear { if frozen == nil { store.nextStarter() } }
     }
-    /// The plays and the odds are there only while a game is being played.
-    private var stops: [Stop] { store.chosen == nil ? Stop.named : Stop.allCases }
+    /// The plays and the odds are there only while a game is being played, and after a click.
+    private var stops: [Stop] { store.chosen == nil || !liveOpen ? Stop.named : Stop.allCases }
+    private func go(_ s: Stop) {
+        if s.live { liveOpen = true } else if still { liveOpen = false } // without the animation no scrolling ends
+        if s == .roster { store.reading = nil }
+        withAnimation(still ? nil : .smooth) { stop = s }
+    }
 
     /// Where the facts on this screen come from, and from when.
     private var source: String {
@@ -124,14 +138,15 @@ struct MainView: View {
     }
 
     private var bar: some View {
-        let here = stop ?? .game, text = here.text
+        let here = stop ?? .game, page = here == .roster && store.reading != nil // a player's own page is cream
+        let wall = page ? Color.cream : here.wall, text = page ? Color.ink : here.text
         return HStack(spacing: 4) {
             ForEach(Array(Stop.named.enumerated()), id: \.element) { i, s in
                 let on = s == here || s == .score && here.live
-                Button { withAnimation(still ? nil : .smooth) { stop = s } } label: {
+                Button { go(s) } label: {
                     Text(s.rawValue).type(14, on ? .heavy : .semibold)
                         .overlay(alignment: .bottom) { if on { Capsule().frame(height: 3).matchedGeometryEffect(id: "here", in: line).offset(y: 5) } }
-                        .padding(.horizontal, 9).frame(height: 32).contentShape(.rect)
+                        .padding(.horizontal, 7).frame(height: 32).contentShape(.rect)
                 }
                 .buttonStyle(Lively(tint: text)).keyboardShortcut(KeyEquivalent(Character("\(i + 1)"))).accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -139,7 +154,7 @@ struct MainView: View {
             if let new = updater.new {
                 Button { Task { await updater.update() } } label: {
                     Text(updater.busy ? "Updating…" : "Update to \(new.version)").type(12, .heavy).fixedSize().padding(.horizontal, 10).frame(height: 26)
-                        .foregroundStyle(here.wall).background(text).contentShape(.rect)
+                        .foregroundStyle(wall).background(text).contentShape(.rect)
                 }
                 .buttonStyle(Lively()).disabled(updater.busy).padding(.trailing, 8)
             }
@@ -152,6 +167,6 @@ struct MainView: View {
                 .buttonStyle(Lively(tint: text, grow: 1.1)).disabled(store.loading).accessibilityLabel("Refresh")
         }
         .lineLimit(1).padding(.leading, 84).padding(.trailing, 14).frame(height: 40)
-        .foregroundStyle(text).background(here.wall).animation(still ? nil : .easeInOut(duration: 0.25), value: stop)
+        .foregroundStyle(text).background(wall).animation(still ? nil : .easeInOut(duration: 0.25), value: stop)
     }
 }

@@ -16,7 +16,14 @@ struct Rockets: Decodable {
     struct Star: Decodable { let name: String, slug: String, pts: Double, reb: Double, ast: Double, stl: Double, fg3: Double }
     struct Matchup: Decodable { let us: Star?, them: Star? }
 
-    let updated: Date, hero: String, games: [Game], standings: [Team], week: Line?, watch: Line?, matchup: Matchup?
+    struct Player: Decodable, Identifiable {
+        struct Played: Decodable, Identifiable { let day: String, opp: String, home: Bool, v: [Double?]; var id: String { day } }
+        let id: Int, num: String, name: String, slug: String, pos: String, height: String, age: Int, seasons: Int, games: Int
+        let season: [Double?]?, spans: [[Double?]?], log: [Played]
+    }
+
+    let updated: Date, games: [Game], standings: [Team], week: Line?, watch: Line?, matchup: Matchup?
+    let roster: [Player]? // missing in data saved by version 0.2
 
     var next: Game? { games.first { !$0.final } }
     func team(_ tri: String) -> Team? { standings.first { $0.tri == tri } }
@@ -50,10 +57,21 @@ struct Rockets: Decodable {
     private(set) var liveBusy = false
     private(set) var tick = Date.now // moves every ten seconds, for the menu bar
     private var picked: String?
+    var reading: Int? // the player whose own page is open in the roster
     /// True while a Live screen is open: its game is then fetched every 15 seconds.
     @ObservationIgnored var watching = false { didSet { if watching && !oldValue { due = .distantPast } } }
     @ObservationIgnored private var due = Date.distantPast
     @ObservationIgnored private var seasonDue = Date.distantPast
+
+    /// The starters take turns on today's game screen: the next one each time the window opens, without the player to watch.
+    static let starters: [(slug: String, name: String)] = [("jabari-smith-jr", "Jabari Smith Jr."), ("fred-vanvleet", "Fred VanVleet"), ("alperen-sengun", "Alperen Sengun"), ("kevin-durant", "Kevin Durant"), ("amen-thompson", "Amen Thompson")]
+    private var turn = UserDefaults.standard.integer(forKey: "starter")
+    var starter: (slug: String, name: String) { Self.starters[turn % Self.starters.count] }
+    static func turn(after turn: Int, without watch: String?) -> Int {
+        let next = (turn + 1) % starters.count
+        return starters[next].slug == watch ? (next + 1) % starters.count : next
+    }
+    func nextStarter() { turn = Self.turn(after: turn, without: data?.watch?.slug); UserDefaults.standard.set(turn, forKey: "starter") }
 
     init() { read(); readLive() }
 
@@ -73,6 +91,7 @@ struct Rockets: Decodable {
     private func read() {
         pictures = [:]
         if let raw = try? Data(contentsOf: Self.saved.appending(path: "rockets.json")), let new = try? Rockets.decode(raw) { data = new }
+        if starter.slug == data?.watch?.slug { nextStarter() } // the player to watch has just changed
     }
     private func readLive() {
         guard let raw = try? Data(contentsOf: Self.saved.appending(path: "live.json")), let new = try? Live.decode(raw) else { return }
@@ -163,6 +182,7 @@ struct Rockets: Decodable {
         }.value
     }
 
+    func head(_ slug: String) -> NSImage? { picture("heads/\(slug)", ["png"]) }
     func cutout(_ slug: String) -> NSImage? { picture("cutouts/\(slug)", ["png"]) }
     func logo(_ tri: String) -> NSImage? { picture("logos/\(tri)", ["svg", "png", "pdf", "webp"]) }
 
@@ -184,6 +204,8 @@ enum When {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.timeZone = zone; f.dateFormat = format
         return f.string(from: date)
     }
+    /// "2027-01-01" as "1 Jan".
+    static func short(_ day: String) -> String { (try? Date(day, strategy: .iso8601.year().month().day())).map { text($0, "d MMM", .gmt) } ?? day }
     static func inHouston(_ date: Date) -> String { text(date, "h:mm a EEEE", houston) + " in Houston" }
     static func isToday(_ game: Rockets.Game, _ now: Date) -> Bool { game.day == text(now, "yyyy-MM-dd", houston) }
 
@@ -213,7 +235,8 @@ enum When {
         return Array(repeating: nil, count: lead) + calendar.range(of: .day, in: .month, for: first)!.map { calendar.date(byAdding: .day, value: $0 - 1, to: first) }
     }
     static func ordinal(_ n: Int) -> String {
-        let words = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth"]
+        let words = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth", "Thirteenth", "Fourteenth", "Fifteenth",
+                     "Sixteenth", "Seventeenth", "Eighteenth", "Nineteenth", "Twentieth", "Twenty-first", "Twenty-second", "Twenty-third", "Twenty-fourth"]
         return words.indices.contains(n - 1) ? words[n - 1] : "\(n)"
     }
     static func streak(_ s: String) -> String {

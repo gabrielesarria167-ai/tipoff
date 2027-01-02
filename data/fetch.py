@@ -12,7 +12,6 @@ OUT = DATA / "rockets.json"
 NOT_COUNTED = ("001", "003")  # game ids starting like this are preseason and All-Star games
 
 
-HERO = (201142, "Kevin Durant")  # stands on today's game screen
 ASSETS = Path(__file__).parent.parent / "assets"
 
 
@@ -57,8 +56,8 @@ def line(rows):
 
 def picks(logs, have=()):
     """Player of the week: best average Game Score in the 7 days up to the last game, playing at least half of them.
-    Player to watch: best average Game Score over his last 5 among those not already shown (the hero and the player
-    of the week) who have a cutout, or anyone if none has, and who played in either of the last two games (NBA.com's feed here has no injury list)."""
+    Player to watch: best average Game Score over his last 5 among those other than the player
+    of the week who have a cutout, or anyone if none has, and who played in either of the last two games (NBA.com's feed here has no injury list)."""
     logs = [{**g, "GS": game_score(g), "day": datetime.fromisoformat(g["GAME_DATE"]).date()} for g in logs]
     last = max(g["day"] for g in logs)
     week = [g for g in logs if g["day"] > last - timedelta(days=7)]
@@ -67,11 +66,33 @@ def picks(logs, have=()):
     need = len({g["day"] for g in week}) / 2
     best = max((r for r in by(week).values() if len(r) >= need), key=lambda r: mean(r, "GS"))
     recent = sorted({g["day"] for g in logs})[-2:]
-    fit = [r for r in by(logs).values() if r[0]["day"] in recent and len(r) >= 5 and r[0]["PLAYER_ID"] not in (HERO[0], best[0]["PLAYER_ID"])]
+    fit = [r for r in by(logs).values() if r[0]["day"] in recent and len(r) >= 5 and r[0]["PLAYER_ID"] != best[0]["PLAYER_ID"]]
     fit = [r for r in fit if slug(r[0]["PLAYER_NAME"]) in have] or fit
     watch = max(fit, key=lambda r: mean(r[:5], "GS"), default=None)
     return ({**line(best), "from": str(last - timedelta(days=6)), "to": str(last)},
             watch and {**line(watch[:5]), "season": line(watch)})
+
+
+def ten(rows):
+    """The ten stats of the roster pages: points, rebounds, assists, steals, blocks, minutes, field goal %, three-point %, true shooting %, plus/minus."""
+    total = lambda k: sum(r[k] for r in rows)
+    share = lambda made, tried: round(100 * made / tried, 1) if tried else None
+    return [*(mean(rows, k) for k in ("PTS", "REB", "AST", "STL", "BLK", "MIN")), share(total("FGM"), total("FGA")), share(total("FG3M"), total("FG3A")),
+            share(total("PTS"), 2 * (total("FGA") + 0.44 * total("FTA"))), mean(rows, "PLUS_MINUS")]
+
+
+def roster(squad, logs):
+    """Every player with the season, the last 3, 5 and 10 games (None when they played fewer) and the last ten one by one, newest first."""
+    names = {"C": "Center", "F": "Forward", "G": "Guard"}
+    out = []
+    for p in squad:
+        own = sorted((g for g in logs if g["PLAYER_ID"] == p["PLAYER_ID"]), key=lambda g: g["GAME_DATE"], reverse=True)
+        out.append({"id": p["PLAYER_ID"], "num": p["NUM"] or "", "name": p["PLAYER"], "slug": slug(p["PLAYER"]), "games": len(own), "age": int(p["AGE"]),
+                    "pos": " and ".join(names.get(x, x) for x in p["POSITION"].split("-")).capitalize(), "height": p["HEIGHT"].replace("-", " ft "),
+                    "seasons": 0 if p["EXP"] == "R" else int(p["EXP"]), "season": ten(own) if own else None,
+                    "spans": [ten(own[:n]) if len(own) >= n else None for n in (3, 5, 10)],
+                    "log": [{"day": g["GAME_DATE"][:10], "opp": g["MATCHUP"][-3:], "home": "vs." in g["MATCHUP"], "v": ten([g])} for g in own[:10]]})
+    return sorted(out, key=lambda p: -(p["season"] or [-1])[0])
 
 
 def check():
@@ -80,6 +101,12 @@ def check():
     assert slug("Alperen Şengün") == "alperen-sengun" and slug("Jabari Smith Jr.") == "jabari-smith-jr"
     logs = [g(1, d, 20) for d in range(1, 21)] + [g(2, d, 30 if d > 15 else 5) for d in range(1, 21)] + [g(3, 20, 60)]
     assert picks(logs + [g(4, d, 9) for d in range(1, 21)], {"4"})[1]["id"] == 4  # a player with a cutout comes first
+    shot = lambda day, **k: {**g(7, day, 10), "PLUS_MINUS": -3, "FG3A": 0, "FG3M": 0, "MATCHUP": "HOU @ DAL", "FGM": 4, "FGA": 8, **k}
+    squad = [dict(PLAYER_ID=i, PLAYER=n, NUM="7", POSITION="G-F", HEIGHT="6-7", EXP="R", AGE=23.0) for i, n in ((8, "New Man"), (7, "Old Man"))]
+    old, new = roster(squad, [shot(1), shot(2, PTS=20, FG3A=4, FG3M=1, FGA=12), shot(3)])
+    assert old["season"][0] == 13.3 and old["season"][6] == 42.9 and old["season"][7] == 25.0 and old["log"][0]["v"][7] is None  # no threes tried in the last game
+    assert old["spans"][0] == old["season"] and old["spans"][1] is None and old["log"][1]["day"] == "2027-01-02" and old["pos"] == "Guard and forward"
+    assert new["season"] is None and new["log"] == []
     week, watch = picks(logs)
     assert week["id"] == 2 and week["games"] == 7, week  # one 60-point night alone does not win the week
     assert watch["id"] == 1 and (week["from"], week["to"]) == ("2027-01-14", "2027-01-20"), watch
@@ -87,19 +114,20 @@ def check():
 
 def fetch():
     from nba_api.stats.static import teams
-    from nba_api.stats.endpoints import leaguedashplayerstats, leaguestandingsv3, playergamelogs, scheduleleaguev2
+    from nba_api.stats.endpoints import commonteamroster, leaguedashplayerstats, leaguestandingsv3, playergamelogs, scheduleleaguev2
     now = datetime.now(HOUSTON)
     y = now.year if now.month >= 8 else now.year - 1
     s = f"{y}-{(y + 1) % 100:02}"
     def frame(endpoint, **kw):
         table = endpoint(timeout=30, **kw).data_sets[0].get_dict()
         return [dict(zip(table["headers"], row)) for row in table["data"]]
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(5) as pool:
         jobs = [pool.submit(frame, scheduleleaguev2.ScheduleLeagueV2, season=s),
                 pool.submit(frame, leaguestandingsv3.LeagueStandingsV3, season=s),
                 pool.submit(frame, playergamelogs.PlayerGameLogs, season_nullable=s, team_id_nullable=HOU),
-                pool.submit(frame, leaguedashplayerstats.LeagueDashPlayerStats, season=s, per_mode_detailed="PerGame")]
-        schedule, standings, logs, players = (j.result() for j in jobs)
+                pool.submit(frame, leaguedashplayerstats.LeagueDashPlayerStats, season=s, per_mode_detailed="PerGame"),
+                pool.submit(frame, commonteamroster.CommonTeamRoster, season=s, team_id=HOU)]
+        schedule, standings, logs, players, squad = (j.result() for j in jobs)
     logs = [g for g in logs if g["GAME_ID"][:3] not in NOT_COUNTED]
 
     games = []
@@ -125,8 +153,9 @@ def fetch():
                             "stl": p["STL"], "blk": p["BLK"], "fg": round(p["FG_PCT"] * 100, 1), "fg3": round(p["FG3_PCT"] * 100, 1)}
     have = {f.stem for f in (ASSETS / "cutouts").glob("*.png")}
     week, watch = picks(logs, have) if logs else (None, None)
-    return {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "hero": slug(HERO[1]), "games": games, "standings": table,
-            "week": week, "watch": watch, "matchup": {"us": star(top("HOU")), "them": star(top(upcoming["opp"]))} if upcoming else None}
+    return {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "games": games, "standings": table,
+            "week": week, "watch": watch, "matchup": {"us": star(top("HOU")), "them": star(top(upcoming["opp"]))} if upcoming else None,
+            "roster": roster(squad, logs)}
 
 
 if __name__ == "__main__":

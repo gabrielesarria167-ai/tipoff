@@ -16,7 +16,7 @@ strip -Sx "$APP/Contents/MacOS/Tipoff" 2>/dev/null   # debug info names the fold
 
 mkdir -p "$APP/Contents/Resources/"{data,assets} "$PY/bin" "$PY/lib"
 cp data/fetch.py data/live.py "$APP/Contents/Resources/data/"
-cp -R assets/cutouts assets/logos "$APP/Contents/Resources/assets/"
+cp -R assets/cutouts assets/heads assets/logos "$APP/Contents/Resources/assets/"
 
 cp "$HOME_PY/Resources/Python.app/Contents/MacOS/Python" "$PY/bin/python3"
 cp "$HOME_PY/Python" "$PY/lib/Python"
