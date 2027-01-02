@@ -38,9 +38,9 @@ The web page that presents the app is `docs/index.html`.
 
 ## Pictures
 
-Photos and logos are not included, because they belong to their owners. The app works without them. To add your own:
+The player photos and team logos in `assets/` belong to their owners (the NBA, its teams and the photographers) and are here only for this fan project. They are not free to reuse. To add or change one:
 
-- `assets/players/<Player Name>.png` (or `.webp`): a full-body photo with a transparent background
+- `assets/players/<Player Name>.png` (or `.webp`): a full-body photo with a transparent background. `data/fetch.py` trims it into `assets/cutouts/`, which the app shows
 - `assets/heads/<player-name>.png`: a 1040 by 760 headshot with a transparent background, in small letters with dashes, such as `kevin-durant`
 - `assets/logos/<TEAM>.png` (or `.svg`): a team logo, named by its three letters, such as `HOU`
 
